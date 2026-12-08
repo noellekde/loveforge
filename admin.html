@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin - LoveForge</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="panel">
+  <h1>Admin</h1>
+
+  <div id="loggedOut" class="center">
+    <p>Admins can publish blog posts here.</p>
+    <button class="btn" id="loginBtn"><img src="assets/logo.png" alt="">Log in with LoveForge</button>
+    <p class="hint">Uses the same Google account you sign in with in the app.</p>
+  </div>
+
+  <div id="notAdmin" class="center hidden">
+    <p id="notAdminMsg"></p>
+    <button class="btn light" id="out1">Log out</button>
+  </div>
+
+  <div id="editor" class="hidden">
+    <p class="center"><span id="who"></span> &nbsp; <button class="btn light" id="out2" style="height:34px;font-size:14px">Log out</button></p>
+
+    <h2 style="font-weight:400;font-size:26px;margin:30px 0 0" id="formTitle">New post</h2>
+    <label for="pTitle">Title</label>
+    <input id="pTitle" type="text" maxlength="100">
+    <label for="pSum">Summary (shown on the home page and blog list)</label>
+    <input id="pSum" type="text" maxlength="300">
+    <label for="pBody">Post</label>
+    <textarea id="pBody" maxlength="20000" spellcheck="true"></textarea>
+    <p class="hint">Blank line = new paragraph. <span class="mono"># Heading</span>, <span class="mono">## Smaller heading</span>, <span class="mono">- list item</span>, <span class="mono">**bold**</span>, <span class="mono">[text](https://link)</span>.</p>
+    <div class="row">
+      <button class="btn" id="save">Publish</button>
+      <button class="btn light" id="prev">Preview</button>
+      <button class="btn light hidden" id="cancel">Cancel editing</button>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="preview hidden" id="preview"></div>
+
+    <h2 style="font-weight:400;font-size:26px;margin:44px 0 0">Posts</h2>
+    <ul class="mylist" id="list"></ul>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="site.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

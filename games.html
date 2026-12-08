@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Games - LoveForge</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section class="sec">
+  <h2 class="big">Games</h2>
+  <p class="sub">Everything the community has published</p>
+</section>
+<div class="tools">
+  <input type="search" id="q" placeholder="Search" aria-label="Search games">
+  <select id="sort" aria-label="Sort"><option value="new">Newest</option><option value="likes">Most liked</option><option value="installs">Most installed</option><option value="az">A to Z</option></select>
+  <select id="tag" aria-label="Tag"><option value="">All tags</option></select>
+</div>
+<div class="shelf" id="shelf"></div>
+<p class="msg hidden" id="msg"></p>
+<p style="text-align:center;margin:30px 0 0"><button class="btn light hidden" id="more">Load more</button></p>
+<script src="site.js"></script>
+<script src="games.js"></script>
+</body>
+</html>

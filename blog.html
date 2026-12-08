@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blog - LoveForge</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section class="sec">
+  <h2 class="big">Blog</h2>
+  <p class="sub">News and updates from the LoveForge team</p>
+</section>
+<div class="posts" id="posts"></div>
+<p class="msg hidden" id="msg"></p>
+<script src="site.js"></script>
+<script>
+(function () {
+  const { el } = LF, grid = document.getElementById('posts'), msg = document.getElementById('msg');
+  LF.posts(40, false).then(list => {
+    if (!list.length) { msg.textContent = 'No posts yet.'; msg.classList.remove('hidden'); return; }
+    for (const p of list) {
+      const d = el('div', 'post'), h = el('h3'), l = el('a', '', p.title); l.href = 'post.html?id=' + encodeURIComponent(p.id); h.appendChild(l);
+      d.append(h, LF.chip(p.author, p.uid, p.createdAt, true), el('p', '', p.summary));
+      const m = el('a', 'more', 'Read more'); m.href = l.href; d.appendChild(m); grid.appendChild(d);
+    }
+  }).catch(() => { msg.textContent = 'Could not load posts right now.'; msg.classList.remove('hidden'); });
+})();
+</script>
+</body>
+</html>
