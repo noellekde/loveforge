@@ -1,5 +1,5 @@
-window.LF = (function () {
-  const DOWNLOAD_URL = 'https://github.com/noellekde/loveforge/releases/latest/download/lfs.exe';
+// const DOWNLOAD_URL = 'https://github.com/noellekde/loveforge/releases/latest/download/lfs.exe';
+// above commented so it doesnt shit itself
   const FIREBASE = { apiKey: 'AIzaSyDYasWh8mtO47n4QCwG9SFxehQekt-fUx4', authDomain: 'loveforgelua1.firebaseapp.com', projectId: 'loveforgelua1' };
 
   const base = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId + '/databases/(default)/documents';
@@ -17,7 +17,7 @@ window.LF = (function () {
       '<nav><a href="games.html">Games</a><a href="blog.html">Blog</a><a data-download href="' + DOWNLOAD_URL + '" download>Download</a></nav>';
     document.body.prepend(h);
     const f = el('footer', 'foot');
-    f.innerHTML = 'LoveForge by KDE Software<br><a href="blog.html">Blog</a><a href="games.html">Games</a><a href="admin.html">Admin</a>';
+    f.innerHTML = 'LoveForge by KDE Software<br><a href="blog.html">Blog</a><a href="games.html">Games</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="admin.html">Admin</a>';
     document.body.appendChild(f);
     for (const a of document.querySelectorAll('[data-download]')) a.href = DOWNLOAD_URL;
   }
@@ -51,6 +51,13 @@ window.LF = (function () {
     } catch (e) { /* optional */ }
     return out;
   }
+  // comments are written in the app; the website only shows them
+  async function comments(gameId) {
+    const docs = await query({ from: [{ collectionId: 'comments' }], where: { fieldFilter: { field: { fieldPath: 'gameId' }, op: 'EQUAL', value: { stringValue: String(gameId) } } }, limit: 100 });
+    return docs.map(d => { const f = d.fields || {}; return { author: str(f, 'author') || 'Maker', text: str(f, 'text'), createdAt: (f.createdAt && f.createdAt.timestampValue) || '' }; })
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }
+
   const picCache = {};
   function authorPic(uid) {
     if (!uid) return Promise.resolve('');
@@ -181,9 +188,25 @@ window.LF = (function () {
     if (statsCache) right.appendChild(el('div', 'tags', (statsCache.likes[g.id] || 0) + ' likes // ' + (statsCache.installs[g.id] || 0) + ' installs'));
     if (g.description) right.appendChild(el('p', 'desc', g.description));
     if (g.tags.length) right.appendChild(el('div', 'tags', g.tags.join(' / ')));
-    right.appendChild(el('p', 'desc', 'To play: open LoveForge, go to the Games tab, open this game and press Install.'));
-    const dl = el('a', 'btn', 'Download LoveForge'); dl.href = DOWNLOAD_URL; dl.setAttribute('download', '');
+    // loveforge://game/<id> opens the game inside the app (only works once LoveForge is installed)
+    const play = el('a', 'btn', 'Play in LoveForge');
+    if (/^[A-Za-z0-9_-]{1,64}$/.test(g.id)) play.href = 'loveforge://game/' + g.id;
+    const row = el('div', 'row'); row.appendChild(play);
+    right.appendChild(row);
+    const dl = el('p', 'desc'); dl.style.marginTop = '14px';
+    const dla = el('a', '', 'Download LoveForge'); dla.href = DOWNLOAD_URL; dla.setAttribute('download', '');
+    dl.append(document.createTextNode("Don't have it yet? "), dla, document.createTextNode('.'));
     right.appendChild(dl);
+    const cm = el('div', 'cmwrap'); right.appendChild(cm);
+    comments(g.id).then(list => {
+      if (!list.length) return;
+      cm.appendChild(el('div', 'tags', 'Comments (' + list.length + ')'));
+      for (const c of list.slice(-20)) {
+        const d = el('div', 'cmt'); const w = el('b', '', c.author); const t = el('span', '', ' ' + c.text);
+        d.append(w, t); cm.appendChild(d);
+      }
+      cm.appendChild(el('div', 'tags', 'Join the conversation in the app.'));
+    }).catch(() => {});
     card.append(x, left, right); m.appendChild(card); document.body.appendChild(m);
     document.addEventListener('keydown', onKey); x.focus();
   }
@@ -195,5 +218,5 @@ window.LF = (function () {
   stats().then(s => { statsCache = s; });
 
   document.addEventListener('DOMContentLoaded', chrome);
-  return { FIREBASE, DOWNLOAD_URL, base, key, el, games, stats, posts, post, authorPic, box, clickable, chip, render, date, okImg, toPost };
+  return { comments, FIREBASE, DOWNLOAD_URL, base, key, el, games, stats, posts, post, authorPic, box, clickable, chip, render, date, okImg, toPost };
 })();
