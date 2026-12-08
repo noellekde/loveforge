@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Log in - LoveForge</title>
+<link rel="icon" type="image/png" href="assets/favicon.png?v=2">
+<link rel="stylesheet" href="style.css?v=2">
+</head>
+<body>
+<div class="panel center">
+  <h1>Log in to LoveForge Mobile</h1>
+  <p id="intro">Log in with the same Google account you use in LoveForge, then go back to the app.</p>
+  <button class="btn" id="go"><img src="assets/logo.png?v=2" alt="">Log in with LoveForge</button>
+  <div class="status" id="st"></div>
+  <p id="back" class="hidden"><a class="btn" href="loveforge://auth-done">Open the app</a></p>
+  <p class="hint">By logging in you agree to the <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="site.js?v=2"></script>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const nonce = location.hash.replace('#', '');
+  const st = (t, cls) => { $('st').textContent = t; $('st').className = 'status ' + (cls || ''); };
+  if (!/^[0-9a-f]{48}$/.test(nonce)) { $('go').classList.add('hidden'); $('intro').textContent = 'Open this page from the LoveForge Mobile app.'; return; }
+  if (typeof firebase === 'undefined') { st('Could not load the sign-in library. Check your connection.', 'err'); return; }
+  firebase.initializeApp(LF.FIREBASE);
+
+  $('go').onclick = async () => {
+    $('go').disabled = true; st('Opening Google...');
+    try {
+      const cred = await firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider());
+      const u = cred.user, token = await u.getIdToken();
+      st('Finishing up...');
+      // one-time note the app picks up with its random code, then deletes
+      const r = await fetch(LF.base + '/authHandoff?documentId=' + nonce + '&key=' + LF.FIREBASE.apiKey, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ fields: { refresh: { stringValue: u.refreshToken }, uid: { stringValue: u.uid }, name: { stringValue: (u.displayName || '').slice(0, 40) },
+          email: { stringValue: u.email || '' }, createdAt: { timestampValue: new Date().toISOString() } } })
+      });
+      if (!r.ok) throw new Error('The app could not be told (' + r.status + '). Is the latest firestore.rules published?');
+      st('Logged in! Go back to the app.', 'ok');
+      $('back').classList.remove('hidden');
+      $('go').classList.add('hidden');
+      setTimeout(() => { location.href = 'loveforge://auth-done'; }, 600);
+    } catch (e) {
+      $('go').disabled = false;
+      st(e.code === 'auth/unauthorized-domain' ? 'This address is not allowed in Firebase yet (Authentication, Settings, Authorized domains).' : (e.message || 'Could not log in.'), 'err');
+    }
+  };
+})();
+</script>
+</body>
+</html>
