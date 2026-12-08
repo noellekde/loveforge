@@ -17,7 +17,7 @@ window.LF = (function () {
   // ---------- header + footer ----------
   function chrome() {
     const h = el('header', 'bar');
-    h.innerHTML = '<a class="brand" href="index.html"><img src="assets/logo.png" alt="">LoveForge</a>' +
+    h.innerHTML = '<a class="brand" href="index.html"><img src="assets/logo.png?v=2" alt="">LoveForge</a>' +
       '<nav><a href="games.html">Games</a><a href="blog.html">Blog</a><a data-download href="' + DOWNLOAD_URL + '" download>Download</a></nav>';
     document.body.prepend(h);
     const f = el('footer', 'foot');
@@ -92,7 +92,7 @@ window.LF = (function () {
   function chip(name, uid, iso, team) {
     const c = el('div', 'chip');
     const i = el('i');
-    if (team) i.style.backgroundImage = 'url("assets/logo.png")'; // posts fall back to the LoveForge logo
+    if (team) i.style.backgroundImage = 'url("assets/logo.png?v=2")'; // posts fall back to the LoveForge logo
     else { i.className = 'nopic'; i.textContent = (name || '?').charAt(0).toUpperCase(); }
     authorPic(uid).then(p => { if (p) { i.className = ''; i.textContent = ''; i.style.backgroundImage = 'url("' + p + '")'; } });
     c.append(i, el('span', '', 'By ' + name + (iso ? ' // ' + date(iso) : '')));
