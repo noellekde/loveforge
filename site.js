@@ -1,9 +1,6 @@
-// LoveForge website: shared config, Firestore reading, header/footer, the 3D game box and the post renderer.
 window.LF = (function () {
-  // ---- change this if you host the installer somewhere else ----
-  // A relative name means "next to the website". For a GitHub release use:
-  //   https://github.com/YOU/REPO/releases/latest/download/lfs.exe
-  const DOWNLOAD_URL = 'dist/lfs.exe';
+  // const DOWNLOAD_URL = 'https://github.com/YOU/REPO/releases/latest/download/lfs.exe';
+  // commented the above line out so it doesnt shit itself
   const FIREBASE = { apiKey: 'AIzaSyDYasWh8mtO47n4QCwG9SFxehQekt-fUx4', authDomain: 'loveforgelua1.firebaseapp.com', projectId: 'loveforgelua1' };
 
   const base = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId + '/databases/(default)/documents';
