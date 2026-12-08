@@ -1,5 +1,9 @@
+// LoveForge website: shared config, Firestore reading, header/footer, the 3D game box and the post renderer.
 window.LF = (function () {
-  const DOWNLOAD_URL = 'https://github.com/noellekde/loveforge/releases/latest/download/lfs.exe';
+  // ---- change this if you host the installer somewhere else ----
+  // A relative name means "next to the website". For a GitHub release use:
+  //   https://github.com/YOU/REPO/releases/latest/download/lfs.exe
+  const DOWNLOAD_URL = 'dist/lfs.exe';
   const FIREBASE = { apiKey: 'AIzaSyDYasWh8mtO47n4QCwG9SFxehQekt-fUx4', authDomain: 'loveforgelua1.firebaseapp.com', projectId: 'loveforgelua1' };
 
   const base = 'https://firestore.googleapis.com/v1/projects/' + FIREBASE.projectId + '/databases/(default)/documents';
@@ -154,7 +158,7 @@ window.LF = (function () {
     const pfp = el('div', 'pfp', (g.author || '?').trim().charAt(0).toUpperCase());
     front.appendChild(pfp);
     const shot = el('div', 'shot');
-    if (okImg(g.cover)) { shot.style.backgroundImage = 'url("' + g.cover + '")'; colourFrom(g.cover, paint); } else { shot.classList.add('empty'); shot.textContent = ''; }
+    if (okImg(g.cover)) { shot.style.backgroundImage = 'url("' + g.cover + '")'; colourFrom(g.cover, paint); } else { shot.classList.add('empty'); shot.textContent = '♥'; }
     front.appendChild(shot);
     const spine = el('div', 'face spine'); spine.appendChild(el('span', '', g.title + ' by ' + g.author));
     cube.append(front, spine, el('div', 'face side'), el('div', 'face top'), el('div', 'face bottom'), el('div', 'face back'));
