@@ -17,7 +17,7 @@ window.LF = (function () {
       '<nav><a href="games.html">Games</a><a href="blog.html">Blog</a><a data-download href="' + DOWNLOAD_URL + '" download>Download</a></nav>';
     document.body.prepend(h);
     const f = el('footer', 'foot');
-    f.innerHTML = 'LoveForge by A Style Studios<br><a href="blog.html">Blog</a><a href="games.html">Games</a><a href="admin.html">Admin</a>';
+    f.innerHTML = 'LoveForge by KDE Software<br><a href="blog.html">Blog</a><a href="games.html">Games</a><a href="admin.html">Admin</a>';
     document.body.appendChild(f);
     for (const a of document.querySelectorAll('[data-download]')) a.href = DOWNLOAD_URL;
   }
@@ -154,7 +154,7 @@ window.LF = (function () {
     const pfp = el('div', 'pfp', (g.author || '?').trim().charAt(0).toUpperCase());
     front.appendChild(pfp);
     const shot = el('div', 'shot');
-    if (okImg(g.cover)) { shot.style.backgroundImage = 'url("' + g.cover + '")'; colourFrom(g.cover, paint); } else { shot.classList.add('empty'); shot.textContent = '♥'; }
+    if (okImg(g.cover)) { shot.style.backgroundImage = 'url("' + g.cover + '")'; colourFrom(g.cover, paint); } else { shot.classList.add('empty'); shot.textContent = ''; }
     front.appendChild(shot);
     const spine = el('div', 'face spine'); spine.appendChild(el('span', '', g.title + ' by ' + g.author));
     cube.append(front, spine, el('div', 'face side'), el('div', 'face top'), el('div', 'face bottom'), el('div', 'face back'));
