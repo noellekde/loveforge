@@ -9,9 +9,9 @@
     const rest = list.filter(g => !st.featured.has(g.id));
     const pick = feat.concat(rest).slice(0, 4);
     shelf.innerHTML = '';
-    if (!pick.length) { shelf.appendChild(el('p', 'msg', 'No games yet.')); return; }
+    if (!pick.length) { shelf.appendChild(el('p', 'msg', 'no games yet')); return; }
     for (const g of pick) shelf.appendChild(LF.clickable(LF.box(g), g));
-  }).catch(() => { shelf.innerHTML = ''; shelf.appendChild(el('p', 'msg', 'Could not load games right now.')); });
+  }).catch(() => { shelf.innerHTML = ''; shelf.appendChild(el('p', 'msg', 'couldnt load games right now')); });
 
   LF.posts(5, false).then(list => {
     if (!list.length) return;
@@ -25,7 +25,7 @@
       const d = el('div', 'post');
       const h = el('h3'); const l = el('a', '', p.title); l.href = 'post.html?id=' + encodeURIComponent(p.id); h.appendChild(l);
       d.append(h, LF.chip(p.author, p.uid, p.createdAt, true), el('p', '', p.summary));
-      const m = el('a', 'more', 'Read more'); m.href = l.href; d.appendChild(m);
+      const m = el('a', 'more', 'read more'); m.href = l.href; d.appendChild(m);
       grid.appendChild(d);
     }
   }).catch(() => {});

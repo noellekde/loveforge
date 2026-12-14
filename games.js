@@ -10,7 +10,7 @@
   function tags() {
     const sel = $('tag'), cur = sel.value, set = new Set();
     for (const g of all) for (const t of g.tags) set.add(t);
-    sel.innerHTML = '<option value="">All tags</option>';
+    sel.innerHTML = '<option value="">all tags</option>';
     for (const t of [...set].sort()) { const o = el('option', '', t); o.value = t; sel.appendChild(o); }
     sel.value = set.has(cur) ? cur : '';
   }
@@ -27,9 +27,9 @@
   function render() {
     const list = visible();
     shelf.innerHTML = '';
-    for (const g of list) shelf.appendChild(LF.clickable(LF.box(g, { stats: (stats.likes[g.id] || 0) + ' likes // ' + (stats.installs[g.id] || 0) + ' installs' }), g));
+    for (const g of list) shelf.appendChild(LF.clickable(LF.box(g, { stats: (stats.likes[g.id] || 0) + ' likes / ' + (stats.installs[g.id] || 0) + ' installs' }), g));
     msg.classList.toggle('hidden', list.length > 0 || loading);
-    if (!list.length && !loading) msg.textContent = all.length ? 'Nothing matches that.' : 'No games yet.';
+    if (!list.length && !loading) msg.textContent = all.length ? 'nothing matches that' : 'no games yet';
     more.classList.toggle('hidden', done);
   }
   async function load() {
@@ -39,7 +39,7 @@
       const page = await LF.games(offset, PAGE);
       offset += page.length; if (page.length < PAGE) done = true;
       all.push(...page); tags();
-    } catch (e) { msg.textContent = 'Could not load games right now.'; msg.classList.remove('hidden'); }
+    } catch (e) { msg.textContent = 'couldnt load games right now'; msg.classList.remove('hidden'); }
     loading = false; more.disabled = false; render();
   }
   for (let i = 0; i < 6; i++) { const s = el('div', 'gbox skeleton'); s.appendChild(el('div', 'cube')); shelf.appendChild(s); }

@@ -17,11 +17,13 @@ window.LF = (function () {
   // ---------- header + footer ----------
   function chrome() {
     const h = el('header', 'bar');
-    h.innerHTML = '<a class="brand" href="index.html"><img src="assets/logo.png?v=2" alt="">LoveForge</a>' +
-      '<nav><a href="games.html">Games</a><a href="blog.html">Blog</a><a data-download href="' + DOWNLOAD_URL + '" download>Download</a></nav>';
+    h.innerHTML = '<a class="brand" href="index.html"><img src="assets/logo.png?v=2" alt="">loveforge</a>' +
+      '<nav><a href="games.html">games</a><a href="forum.html">forum</a><a href="blog.html">blog</a><a data-download href="' + DOWNLOAD_URL + '" download>download</a></nav>';
     document.body.prepend(h);
+    const here = location.pathname.split('/').pop() || 'index.html';
+    for (const a of h.querySelectorAll('nav a')) if (a.getAttribute('href') === here) a.classList.add('here');
     const f = el('footer', 'foot');
-    f.innerHTML = 'LoveForge by KDE Software<br><a href="blog.html">Blog</a><a href="games.html">Games</a><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><a href="admin.html">Admin</a>';
+    f.innerHTML = 'loveforge by KDE Software<br><a href="blog.html">blog</a><a href="games.html">games</a><a href="forum.html">forum</a><a href="terms.html">terms</a><a href="privacy.html">privacy</a><a href="admin.html">admin</a>';
     document.body.appendChild(f);
     for (const a of document.querySelectorAll('[data-download]')) a.href = DOWNLOAD_URL;
   }
@@ -38,7 +40,7 @@ window.LF = (function () {
     const docs = await query({ from: [{ collectionId: 'games' }], orderBy: [{ field: { fieldPath: 'createdAt' }, direction: 'DESCENDING' }], offset: offset || 0, limit: limit || 24,
       select: sel(['title', 'description', 'author', 'username', 'uid', 'createdAt', 'cover', 'tags']) });
     return docs.map(d => { const f = d.fields || {};
-      return { id: idOf(d), title: str(f, 'title') || 'Untitled', description: str(f, 'description'), author: str(f, 'author') || 'Unknown maker', username: str(f, 'username'),
+      return { id: idOf(d), title: str(f, 'title') || 'untitled', description: str(f, 'description'), author: str(f, 'author') || 'unknown maker', username: str(f, 'username'),
         uid: str(f, 'uid'), cover: str(f, 'cover'), createdAt: (f.createdAt && f.createdAt.timestampValue) || '',
         tags: ((f.tags && f.tags.arrayValue && f.tags.arrayValue.values) || []).map(v => v.stringValue || '').filter(Boolean) }; });
   }
@@ -95,7 +97,7 @@ window.LF = (function () {
     if (team) i.style.backgroundImage = 'url("assets/logo.png?v=2")'; // posts fall back to the LoveForge logo
     else { i.className = 'nopic'; i.textContent = (name || '?').charAt(0).toUpperCase(); }
     authorPic(uid).then(p => { if (p) { i.className = ''; i.textContent = ''; i.style.backgroundImage = 'url("' + p + '")'; } });
-    c.append(i, el('span', '', 'By ' + name + (iso ? ' // ' + date(iso) : '')));
+    c.append(i, el('span', '', 'by ' + name + (iso ? ' / ' + date(iso) : '')));
     return c;
   }
 
@@ -161,7 +163,7 @@ window.LF = (function () {
     paint(hue, 45, 52);
     const cube = el('div', 'cube');
     const front = el('div', 'face front');
-    front.append(el('div', 'by', 'By ' + g.author), el('div', 'ttl', g.title));
+    front.append(el('div', 'by', 'by ' + g.author), el('div', 'ttl', g.title));
     const pfp = el('div', 'pfp', (g.author || '?').trim().charAt(0).toUpperCase());
     front.appendChild(pfp);
     const shot = el('div', 'shot');
@@ -189,27 +191,27 @@ window.LF = (function () {
     const right = el('div');
     right.appendChild(el('h2', '', g.title));
     right.appendChild(chip(g.author + (g.username ? ' (@' + g.username + ')' : ''), g.uid, g.createdAt));
-    if (statsCache) right.appendChild(el('div', 'tags', (statsCache.likes[g.id] || 0) + ' likes // ' + (statsCache.installs[g.id] || 0) + ' installs'));
+    if (statsCache) right.appendChild(el('div', 'tags', (statsCache.likes[g.id] || 0) + ' likes / ' + (statsCache.installs[g.id] || 0) + ' installs'));
     if (g.description) right.appendChild(el('p', 'desc', g.description));
     if (g.tags.length) right.appendChild(el('div', 'tags', g.tags.join(' / ')));
     // loveforge://game/<id> opens the game inside the app (only works once LoveForge is installed)
-    const play = el('a', 'btn', 'Play in LoveForge');
+    const play = el('a', 'btn', 'play in loveforge');
     if (/^[A-Za-z0-9_-]{1,64}$/.test(g.id)) play.href = 'loveforge://game/' + g.id;
     const row = el('div', 'row'); row.appendChild(play);
     right.appendChild(row);
     const dl = el('p', 'desc'); dl.style.marginTop = '14px';
-    const dla = el('a', '', 'Download LoveForge'); dla.href = DOWNLOAD_URL; dla.setAttribute('download', '');
-    dl.append(document.createTextNode("Don't have it yet? "), dla, document.createTextNode('.'));
+    const dla = el('a', '', 'download loveforge'); dla.href = DOWNLOAD_URL; dla.setAttribute('download', '');
+    dl.append(document.createTextNode("dont have it yet? "), dla, document.createTextNode('.'));
     right.appendChild(dl);
     const cm = el('div', 'cmwrap'); right.appendChild(cm);
     comments(g.id).then(list => {
       if (!list.length) return;
-      cm.appendChild(el('div', 'tags', 'Comments (' + list.length + ')'));
+      cm.appendChild(el('div', 'tags', 'comments (' + list.length + ')'));
       for (const c of list.slice(-20)) {
         const d = el('div', 'cmt'); const w = el('b', '', c.author); const t = el('span', '', ' ' + c.text);
         d.append(w, t); cm.appendChild(d);
       }
-      cm.appendChild(el('div', 'tags', 'Join the conversation in the app.'));
+      cm.appendChild(el('div', 'tags', 'join the conversation in the app or on the forum'));
     }).catch(() => {});
     card.append(x, left, right); m.appendChild(card); document.body.appendChild(m);
     document.addEventListener('keydown', onKey); x.focus();
@@ -222,5 +224,5 @@ window.LF = (function () {
   stats().then(s => { statsCache = s; });
 
   document.addEventListener('DOMContentLoaded', chrome);
-  return { comments, FIREBASE, DOWNLOAD_URL, base, key, el, games, stats, posts, post, authorPic, box, clickable, chip, render, date, okImg, toPost };
+  return { query, sel, idOf, str, comments, FIREBASE, DOWNLOAD_URL, base, key, el, games, stats, posts, post, authorPic, box, clickable, chip, render, date, okImg, toPost };
 })();
