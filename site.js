@@ -11,6 +11,11 @@ window.LF = (function () {
   const JPEG = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/;
   const okImg = v => typeof v === 'string' && v.length < 60000 && JPEG.test(v);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const ID_OK = /^[A-Za-z0-9_-]{1,64}$/;
+  // where the site lives (works under /loveforge/ on github pages, on a custom domain, and from the pretty /g/ and /f/ pages that set a <base>)
+  const root = new URL('.', document.baseURI).href;
+  const gameLink = id => root + 'g/' + id;
+  const threadLink = id => root + 'f/' + id;
   const idOf = d => d.name.split('/').pop();
   const str = (f, k) => (f[k] && f[k].stringValue) || '';
 
@@ -18,12 +23,13 @@ window.LF = (function () {
   function chrome() {
     const h = el('header', 'bar');
     h.innerHTML = '<a class="brand" href="index.html"><img src="assets/logo.png?v=2" alt="">loveforge</a>' +
-      '<nav><a href="games.html">games</a><a href="forum.html">forum</a><a href="blog.html">blog</a><a data-download href="' + DOWNLOAD_URL + '" download>download</a></nav>';
+      '<nav><a href="games.html">games</a><a href="forum.html">forum</a><a href="christmas.html">christmas</a><a href="blog.html">blog</a><a data-download href="' + DOWNLOAD_URL + '" download>download</a></nav>';
     document.body.prepend(h);
-    const here = location.pathname.split('/').pop() || 'index.html';
+    let here = location.pathname.split('/').pop() || 'index.html';
+    if (!/\./.test(here)) here += '.html'; // /christmas is served for christmas.html
     for (const a of h.querySelectorAll('nav a')) if (a.getAttribute('href') === here) a.classList.add('here');
     const f = el('footer', 'foot');
-    f.innerHTML = 'loveforge by KDE Software<br><a href="blog.html">blog</a><a href="games.html">games</a><a href="forum.html">forum</a><a href="terms.html">terms</a><a href="privacy.html">privacy</a><a href="admin.html">admin</a>';
+    f.innerHTML = 'loveforge by KDE Software<br><a href="blog.html">blog</a><a href="games.html">games</a><a href="forum.html">forum</a><a href="christmas.html">christmas</a><a href="terms.html">terms</a><a href="privacy.html">privacy</a><a href="admin.html">admin</a>';
     document.body.appendChild(f);
     for (const a of document.querySelectorAll('[data-download]')) a.href = DOWNLOAD_URL;
   }
@@ -43,6 +49,19 @@ window.LF = (function () {
       return { id: idOf(d), title: str(f, 'title') || 'untitled', description: str(f, 'description'), author: str(f, 'author') || 'unknown maker', username: str(f, 'username'),
         uid: str(f, 'uid'), cover: str(f, 'cover'), createdAt: (f.createdAt && f.createdAt.timestampValue) || '',
         tags: ((f.tags && f.tags.arrayValue && f.tags.arrayValue.values) || []).map(v => v.stringValue || '').filter(Boolean) }; });
+  }
+  const gameFrom = d => { const f = d.fields || {};
+    return { id: idOf(d), title: str(f, 'title') || 'untitled', description: str(f, 'description'), author: str(f, 'author') || 'unknown maker', username: str(f, 'username'),
+      uid: str(f, 'uid'), cover: str(f, 'cover'), createdAt: (f.createdAt && f.createdAt.timestampValue) || '',
+      tags: ((f.tags && f.tags.arrayValue && f.tags.arrayValue.values) || []).map(v => v.stringValue || '').filter(Boolean) }; };
+  // one game by id, without its files (they can be big)
+  async function game(id) {
+    if (!ID_OK.test(String(id))) return null;
+    const mask = ['title', 'description', 'author', 'username', 'uid', 'createdAt', 'cover', 'tags'].map(k => 'mask.fieldPaths=' + k).join('&');
+    const r = await fetch(base + '/games/' + encodeURIComponent(id) + key + '&' + mask);
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('Firestore said ' + r.status);
+    return gameFrom(await r.json());
   }
   async function names(collection) {
     return (await query({ from: [{ collectionId: collection }], select: sel(['__name__']), limit: 10000 })).map(idOf);
@@ -181,23 +200,34 @@ window.LF = (function () {
   let statsCache = null;
   function closeModal() { const m = document.getElementById('modal'); if (m) m.remove(); document.removeEventListener('keydown', onKey); }
   function onKey(e) { if (e.key === 'Escape') closeModal(); }
-  function openGame(g) {
-    closeModal();
-    const m = el('div', 'modal'); m.id = 'modal';
-    m.onclick = e => { if (e.target === m) closeModal(); };
+  // the inside of a game page: used by the popup on the games page and by the /g/<id> page
+  function gameCard(g, x) {
     const card = el('div', 'card');
-    const x = el('button', 'x', '×'); x.setAttribute('aria-label', 'Close'); x.onclick = closeModal;
     const left = el('div'); left.appendChild(box(g));
     const right = el('div');
     right.appendChild(el('h2', '', g.title));
     right.appendChild(chip(g.author + (g.username ? ' (@' + g.username + ')' : ''), g.uid, g.createdAt));
-    if (statsCache) right.appendChild(el('div', 'tags', (statsCache.likes[g.id] || 0) + ' likes / ' + (statsCache.installs[g.id] || 0) + ' installs'));
+    const st = el('div', 'tags');
+    const paintStats = s => { st.textContent = s ? (s.likes[g.id] || 0) + ' likes / ' + (s.installs[g.id] || 0) + ' installs' : ''; };
+    paintStats(statsCache);
+    if (!statsCache) stats().then(s => { statsCache = s; paintStats(s); }).catch(() => {});
+    right.appendChild(st);
     if (g.description) right.appendChild(el('p', 'desc', g.description));
     if (g.tags.length) right.appendChild(el('div', 'tags', g.tags.join(' / ')));
     // loveforge://game/<id> opens the game inside the app (only works once LoveForge is installed)
     const play = el('a', 'btn', 'play in loveforge');
-    if (/^[A-Za-z0-9_-]{1,64}$/.test(g.id)) play.href = 'loveforge://game/' + g.id;
+    if (ID_OK.test(g.id)) play.href = 'loveforge://game/' + g.id;
     const row = el('div', 'row'); row.appendChild(play);
+    if (ID_OK.test(g.id)) {
+      const link = gameLink(g.id);
+      const copy = el('button', 'btn light', 'copy link');
+      copy.onclick = async () => {
+        try { await navigator.clipboard.writeText(link); copy.textContent = 'copied'; } catch (e) { window.prompt('copy this link', link); }
+        setTimeout(() => { copy.textContent = 'copy link'; }, 1500);
+      };
+      const fo = el('a', 'btn light', 'game forum'); fo.href = root + 'forum.html?game=' + g.id;
+      row.append(copy, fo);
+    }
     right.appendChild(row);
     const dl = el('p', 'desc'); dl.style.marginTop = '14px';
     const dla = el('a', '', 'download loveforge'); dla.href = DOWNLOAD_URL; dla.setAttribute('download', '');
@@ -213,7 +243,16 @@ window.LF = (function () {
       }
       cm.appendChild(el('div', 'tags', 'join the conversation in the app or on the forum'));
     }).catch(() => {});
-    card.append(x, left, right); m.appendChild(card); document.body.appendChild(m);
+    if (x) card.appendChild(x);
+    card.append(left, right);
+    return card;
+  }
+  function openGame(g) {
+    closeModal();
+    const m = el('div', 'modal'); m.id = 'modal';
+    m.onclick = e => { if (e.target === m) closeModal(); };
+    const x = el('button', 'x', '×'); x.setAttribute('aria-label', 'close'); x.onclick = closeModal;
+    m.appendChild(gameCard(g, x)); document.body.appendChild(m);
     document.addEventListener('keydown', onKey); x.focus();
   }
   function clickable(b, g) {
@@ -224,5 +263,5 @@ window.LF = (function () {
   stats().then(s => { statsCache = s; });
 
   document.addEventListener('DOMContentLoaded', chrome);
-  return { query, sel, idOf, str, comments, FIREBASE, DOWNLOAD_URL, base, key, el, games, stats, posts, post, authorPic, box, clickable, chip, render, date, okImg, toPost };
+  return { gameFrom, query, sel, idOf, str, root, gameLink, threadLink, game, gameCard, openGame, comments, FIREBASE, DOWNLOAD_URL, base, key, el, games, stats, posts, post, authorPic, box, clickable, chip, render, date, okImg, toPost };
 })();

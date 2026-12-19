@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>christmas game jam - loveforge</title>
+<meta name="description" content="make a christmas game in loveforge. top 3 win prizes.">
+<link rel="icon" type="image/png" href="assets/favicon.png?v=2">
+<link rel="stylesheet" href="style.css?v=6">
+</head>
+<body>
+<section class="sec">
+  <h2 class="big">christmas game jam</h2>
+  <p class="sub">make a christmas game in loveforge. top 3 win</p>
+  <p class="jamClock" id="clock" aria-live="polite"></p>
+</section>
+
+<section class="jam">
+  <div class="jcard">
+    <h3>how to enter</h3>
+    <ol>
+      <li>get <a data-download href="lfs.exe" download>loveforge</a> and make a christmas game (anything christmassy, any size)</li>
+      <li>publish it from the app to the games tab</li>
+      <li>put the tag <b class="jtag">lfc26</b> on it, thats how we find it</li>
+    </ol>
+    <p class="jnote">entries close <b>december 24 at 12:00 am est</b> (the end of december 23). games published after that wont show up below</p>
+  </div>
+
+  <div class="jcard">
+    <h3>how we judge</h3>
+    <p>a few of us (noelle plus some volunteers) play every entry and score it on three things</p>
+    <ul>
+      <li><b>how well its made</b></li>
+      <li><b>how fun it is</b></li>
+      <li><b>if its replayable</b></li>
+    </ul>
+    <p class="jnote">judging runs till new years. winners go up here at <b>12:00 am est on january 1</b></p>
+  </div>
+
+  <div class="jcard wide">
+    <h3>prizes for the top 3</h3>
+    <div class="prizes">
+      <div class="prize p1"><b>#1</b><span>make a new starter project. it goes in the "choose a starter project" grid for everyone</span></div>
+      <div class="prize p2"><b>#2</b><span>make a small update to one of the starter projects</span></div>
+      <div class="prize p3"><b>#3</b><span>one tweet from the loveforge twitter account. we read it first</span></div>
+    </div>
+    <p class="jnote">for #1 and #2 you can write the starter yourself or just describe it and we will make it. one rule: starters are made in the lua editor, <b>not</b> the "when this happens, do this" editor</p>
+  </div>
+</section>
+
+<section class="sec" id="winnersSec">
+  <h2>winners</h2>
+  <p class="sub" id="winners">announced january 1 after judging</p>
+</section>
+
+<section class="sec">
+  <h2>entries</h2>
+  <p class="sub">every game tagged lfc26</p>
+</section>
+<div class="shelf" id="shelf"></div>
+<p class="msg" id="msg">loading entries</p>
+
+<script src="site.js?v=4"></script>
+<script src="christmas.js?v=4"></script>
+</body>
+</html>

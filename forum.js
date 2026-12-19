@@ -4,12 +4,15 @@
   const root = document.getElementById('forum');
   const CATS = ['general', 'help', 'showcase', 'ideas', 'bugs'];
   const ID_OK = /^[A-Za-z0-9_-]{1,64}$/;
+  // forum.html?game=<id> shows one game's own forum (threads carrying that hidden gameId)
+  const gp = new URLSearchParams(location.search).get('game');
+  const gameId = gp && ID_OK.test(gp) ? gp : '';
   let user = null, profile = { name: '', username: '' }, admin = false, threads = null, cat = '', lastPost = 0;
   let auth = null;
 
   const ts = (f, k) => (f[k] && f[k].timestampValue) || '';
   const S = v => ({ stringValue: v });
-  const thread = d => { const f = d.fields || {}; return { id: idOf(d), title: str(f, 'title'), body: str(f, 'body'), category: str(f, 'category') || 'general', uid: str(f, 'uid'), author: str(f, 'author') || 'maker', createdAt: ts(f, 'createdAt'), lastAt: ts(f, 'lastAt'), pinned: !!(f.pinned && f.pinned.booleanValue), locked: !!(f.locked && f.locked.booleanValue) }; };
+  const thread = d => { const f = d.fields || {}; return { id: idOf(d), title: str(f, 'title'), body: str(f, 'body'), category: str(f, 'category') || 'general', gameId: str(f, 'gameId'), uid: str(f, 'uid'), author: str(f, 'author') || 'maker', createdAt: ts(f, 'createdAt'), lastAt: ts(f, 'lastAt'), pinned: !!(f.pinned && f.pinned.booleanValue), locked: !!(f.locked && f.locked.booleanValue) }; };
   const reply = d => { const f = d.fields || {}; return { id: idOf(d), threadId: str(f, 'threadId'), uid: str(f, 'uid'), author: str(f, 'author') || 'maker', text: str(f, 'text'), createdAt: ts(f, 'createdAt') }; };
   function when(iso) {
     if (!iso) return '';
@@ -28,7 +31,9 @@
     }
     return r.status === 204 ? null : r.json();
   }
-  const loadThreads = async () => (await query({ from: [{ collectionId: 'threads' }], orderBy: [{ field: { fieldPath: 'lastAt' }, direction: 'DESCENDING' }], limit: 100 }))
+  const loadThreads = async () => (await query(gameId
+    ? { from: [{ collectionId: 'threads' }], where: { fieldFilter: { field: { fieldPath: 'gameId' }, op: 'EQUAL', value: S(gameId) } }, limit: 100 }
+    : { from: [{ collectionId: 'threads' }], orderBy: [{ field: { fieldPath: 'lastAt' }, direction: 'DESCENDING' }], limit: 100 }))
     .map(thread).sort((a, b) => (b.pinned - a.pinned) || b.lastAt.localeCompare(a.lastAt));
   const loadReplies = async id => (await query({ from: [{ collectionId: 'replies' }], where: { fieldFilter: { field: { fieldPath: 'threadId' }, op: 'EQUAL', value: S(id) } }, limit: 300 }))
     .map(reply).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -54,14 +59,17 @@
 
   // ---------- list ----------
   async function showList() {
+    if (window.LF_THREAD) { location.href = LF.root + 'forum.html'; return; } // opened from a /f/<id> link
     location.hash = '';
     root.innerHTML = '';
     const bar = el('div', 'fbar');
     const sel = el('select'); sel.setAttribute('aria-label', 'topic');
-    for (const c of [''].concat(CATS)) { const o = el('option', '', c || 'all topics'); o.value = c; sel.appendChild(o); }
+    for (const c of gameId ? [] : [''].concat(CATS, ['in-game'])) { const o = el('option', '', c || 'all topics'); o.value = c; sel.appendChild(o); }
     sel.value = cat; sel.onchange = () => { cat = sel.value; draw(); };
     const nb = el('button', 'btn small', 'new thread'); nb.onclick = showCompose;
-    bar.append(sel, nb, el('span', 'grow'), authBox());
+    if (gameId) { const gb = el('p', 'fgame', 'you are looking at one games forum. '); const al = el('a', '', 'see the whole forum'); al.href = 'forum.html'; gb.appendChild(al); root.appendChild(gb); }
+    if (!gameId) bar.appendChild(sel);
+    bar.append(nb, el('span', 'grow'), authBox());
     const msg = el('p', 'msg', 'loading threads'); msg.id = 'fmsg';
     const rows = el('ul', 'frows');
     root.append(bar, msg, rows);
@@ -81,7 +89,7 @@
       }
     }
     try { threads = await loadThreads(); draw(); }
-    catch (e) { msg.textContent = 'couldnt load the forum right now'; }
+    catch (e) { msg.textContent = 'couldnt load the forum right now (pbird)'; }
   }
 
   // ---------- new thread ----------
@@ -90,7 +98,7 @@
     root.innerHTML = '';
     const back = el('a', 'fback', 'back'); back.href = '#'; back.onclick = e => { e.preventDefault(); showList(); };
     const f = el('form', 'fform');
-    const c = el('select'); for (const x of CATS) { const o = el('option', '', x); o.value = x; c.appendChild(o); }
+    const c = el('select'); if (gameId) c.style.display = 'none'; for (const x of CATS) { const o = el('option', '', x); o.value = x; c.appendChild(o); }
     const t = el('input'); t.type = 'text'; t.maxLength = 80; t.placeholder = 'title'; t.setAttribute('aria-label', 'title');
     const b = el('textarea'); b.maxLength = 2000; b.placeholder = 'what do you wanna talk about'; b.setAttribute('aria-label', 'thread text');
     const go = el('button', 'btn', 'post'); go.type = 'submit';
@@ -105,7 +113,9 @@
       go.disabled = true;
       try {
         const now = { timestampValue: new Date().toISOString() };
-        const d = await send('/threads', 'POST', { fields: { title: S(ti), body: S(bo), category: S(c.value), uid: S(user.uid), author: S(profile.name.slice(0, 30)), username: S(profile.username.slice(0, 20)), createdAt: now, lastAt: now } });
+        const fields = { title: S(ti), body: S(bo), category: S(gameId ? 'in-game' : c.value), uid: S(user.uid), author: S(profile.name.slice(0, 30)), username: S(profile.username.slice(0, 20)), createdAt: now, lastAt: now };
+        if (gameId) fields.gameId = S(gameId);
+        const d = await send('/threads', 'POST', { fields });
         lastPost = Date.now(); threads = null; showThread(thread(d));
       } catch (err) { st.textContent = err.message; st.className = 'status err'; go.disabled = false; }
     };
@@ -114,7 +124,7 @@
 
   // ---------- one thread ----------
   async function showThread(t) {
-    location.hash = 't=' + t.id;
+    if (!window.LF_THREAD) location.hash = 't=' + t.id;
     root.innerHTML = '';
     const back = el('a', 'fback', 'back to the forum'); back.href = '#'; back.onclick = e => { e.preventDefault(); showList(); };
     const wrap = el('div', 'fthread');
@@ -124,6 +134,9 @@
       wrap.innerHTML = '';
       wrap.append(el('span', 'fcat ' + t.category, t.category), el('h1', '', t.title), el('div', 'fmeta', 'by ' + t.author + ' / ' + when(t.createdAt) + (t.pinned ? ' / pinned' : '') + (t.locked ? ' / locked' : '')), el('div', 'fbody', t.body));
       const acts = el('div', 'fact');
+      const cp = el('button', '', 'copy link');
+      cp.onclick = async () => { try { await navigator.clipboard.writeText(LF.threadLink(t.id)); cp.textContent = 'copied'; setTimeout(() => { cp.textContent = 'copy link'; }, 1500); } catch (e) { note.textContent = LF.threadLink(t.id); } };
+      acts.appendChild(cp);
       if (user && (user.uid === t.uid || admin)) {
         const d = el('button', '', 'delete thread');
         d.onclick = async () => {
@@ -188,12 +201,12 @@
       formBox.appendChild(f);
     }
     head(); root.append(box, note, formBox); form();
-    try { list = await loadReplies(t.id); drawReplies(); } catch (e) { box.innerHTML = ''; box.appendChild(el('p', 'msg', 'couldnt load replies')); }
+    try { list = await loadReplies(t.id); drawReplies(); } catch (e) { box.innerHTML = ''; box.appendChild(el('p', 'msg', 'couldnt load replies (pbird)')); }
   }
 
   // a link like forum.html#t=abc opens that thread
   async function openFromHash() {
-    const m = location.hash.match(/^#t=([A-Za-z0-9_-]{1,64})$/);
+    const m = window.LF_THREAD ? ['', window.LF_THREAD] : location.hash.match(/^#t=([A-Za-z0-9_-]{1,64})$/);
     if (!m || !ID_OK.test(m[1])) return showList();
     try {
       const r = await fetch(base + '/threads/' + m[1] + key);

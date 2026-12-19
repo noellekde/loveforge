@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>loveforge</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="assets/favicon.png?v=2">
+<script>
+// github pages serves this file for any address that doesnt exist. so /g/<game id> and /f/<thread id> end up here,
+// and we draw the game or the thread ourselves. the <base> makes all the normal links work from those deeper addresses
+(function () {
+  var m = location.pathname.match(/^(.*\/)(g|f)\/([A-Za-z0-9_-]{1,64})\/?$/);
+  window.LF_PAGE = m ? { kind: m[2], id: m[3] } : null;
+  var root = m ? m[1] : (/\.github\.io$/.test(location.hostname) ? '/' + location.pathname.split('/')[1] + '/' : '/');
+  document.write('<base href="' + root + '">');
+})();
+</script>
+<link rel="stylesheet" href="style.css?v=6">
+</head>
+<body>
+<script>
+if (LF_PAGE && LF_PAGE.kind === 'f') {
+  window.LF_THREAD = LF_PAGE.id;
+  document.write('<section class="sec"><h2 class="big">forum</h2></section><main class="forum" id="forum"></main>' +
+    '<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"><\/script>' +
+    '<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"><\/script>');
+} else {
+  document.write('<main class="gpage" id="view"></main>');
+}
+</script>
+<script src="site.js?v=3"></script>
+<script>
+if (LF_PAGE && LF_PAGE.kind === 'f') {
+  document.write('<script src="forum.js?v=3"><\/script>');
+} else {
+  (async function () {
+    var view = document.getElementById('view');
+    // an address that goes nowhere gets its own line and a little cake for the tab icon (drawn here, no file needed)
+    var CAKE = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#1d1633"/><rect x="29" y="8" width="6" height="14" fill="#f4f114"/><path d="M32 2c4 5 3 7 0 7s-4-2 0-7z" fill="#ff3fd0"/><rect x="12" y="22" width="40" height="26" rx="5" fill="#ff3fd0"/><path d="M12 30c5 6 8-4 13 2s8-6 13 0 8-6 14 0v-6a5 5 0 0 0-5-5H17a5 5 0 0 0-5 5z" fill="#fff"/><rect x="8" y="48" width="48" height="6" rx="3" fill="#3de0ff"/></svg>';
+    function lie() {
+      document.title = 'this page is a lie - loveforge';
+      var l = document.querySelector('link[rel=icon]');
+      l.type = 'image/svg+xml';
+      l.href = 'data:image/svg+xml,' + encodeURIComponent(CAKE);
+    }
+    function nothing(msg) {
+      view.innerHTML = '';
+      var d = LF.el('div', 'notfound');
+      d.append(LF.el('h2', '', msg), LF.el('p', 'msg', 'that link doesnt go anywhere'));
+      var a = LF.el('a', 'btn', 'go home'); a.href = 'index.html'; d.appendChild(a);
+      view.appendChild(d);
+    }
+    if (!LF_PAGE || LF_PAGE.kind !== 'g') { lie(); return nothing('This page is a lie.'); }
+    view.appendChild(LF.el('p', 'msg', 'loading game'));
+    try {
+      var g = await LF.game(LF_PAGE.id);
+      if (!g) return nothing('game not found');
+      document.title = g.title + ' - loveforge';
+      view.innerHTML = '';
+      view.appendChild(LF.gameCard(g));
+    } catch (e) { nothing('couldnt load this game right now'); }
+  })();
+}
+</script>
+</body>
+</html>
